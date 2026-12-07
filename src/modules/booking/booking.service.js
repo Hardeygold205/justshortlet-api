@@ -3,6 +3,12 @@ import AppError from "../../utils/AppError.js";
 import { STATUS_CODES } from "../../constants/statusCode.js";
 import { isDateRangeAvailable } from "../../services/availability.service.js";
 import { logActivity } from "../activity/activity.service.js";
+import {
+  sendBookingCreatedEmails,
+  sendBookingConfirmedEmail,
+  sendBookingRejectedEmail,
+  sendBookingCancelledEmails,
+} from "../../services/booking-email.service.js";
 
 const buildPagination = (total, page, limit, resultCount) => ({
   total,
@@ -113,38 +119,52 @@ export const createBooking = async (guestId, data) => {
 
   // Serializable transaction: re-check availability and create atomically,
   // so two concurrent requests for the same dates can't both succeed.
-  const booking = await prisma.$transaction(
-    async (tx) => {
-      const available = await isDateRangeAvailable(
-        propertyId,
-        checkIn,
-        checkOut,
-      );
-      if (!available) {
-        throw new AppError(
-          "These dates are no longer available",
-          STATUS_CODES.CONFLICT,
-        );
-      }
-
-      return tx.booking.create({
-        data: {
+  let booking;
+  try {
+    booking = await prisma.$transaction(
+      async (tx) => {
+        const available = await isDateRangeAvailable(
           propertyId,
-          userId: guestId,
-          checkIn: new Date(checkIn),
-          checkOut: new Date(checkOut),
-          nights,
-          guests,
-          guestNote,
-          status,
-          confirmedAt: status === "CONFIRMED" ? new Date() : null,
-          ...pricing,
-        },
-        include: bookingInclude,
-      });
-    },
-    { isolationLevel: "Serializable" },
-  );
+          checkIn,
+          checkOut,
+          null,
+          tx,
+        );
+        if (!available) {
+          throw new AppError(
+            "These dates are no longer available",
+            STATUS_CODES.CONFLICT,
+          );
+        }
+
+        return tx.booking.create({
+          data: {
+            propertyId,
+            userId: guestId,
+            checkIn: new Date(checkIn),
+            checkOut: new Date(checkOut),
+            nights,
+            guests,
+            guestNote,
+            status,
+            confirmedAt: status === "CONFIRMED" ? new Date() : null,
+            ...pricing,
+          },
+          include: bookingInclude,
+        });
+      },
+      { isolationLevel: "Serializable" },
+    );
+  } catch (err) {
+    // P2034 = serialization failure: a concurrent request took the dates first
+    if (err.code === "P2034") {
+      throw new AppError(
+        "These dates are no longer available",
+        STATUS_CODES.CONFLICT,
+      );
+    }
+    throw err;
+  }
 
   await logActivity({
     type: "BOOKING_CREATED",
@@ -153,6 +173,8 @@ export const createBooking = async (guestId, data) => {
     targetId: booking.id,
     metadata: { propertyId, status },
   });
+
+  void sendBookingCreatedEmails(booking);
 
   return booking;
 };
@@ -253,6 +275,8 @@ export const cancelBooking = async (bookingId, userId, userRole, reason) => {
     metadata: { reason, propertyId: booking.propertyId },
   });
 
+  void sendBookingCancelledEmails(updated);
+
   return updated;
 };
 
@@ -313,11 +337,13 @@ export const confirmBooking = async (bookingId, hostId, hostNote) => {
   });
 
   await logActivity({
-    type: "BOOKING_CREATED", // reuse — no separate CONFIRMED type yet; consider adding BOOKING_CONFIRMED later
+    type: "BOOKING_CONFIRMED",
     description: `Booking confirmed by host`,
     actorId: hostId,
     targetId: bookingId,
   });
+
+  void sendBookingConfirmedEmail(updated);
 
   return updated;
 };
@@ -344,12 +370,14 @@ export const rejectBooking = async (bookingId, hostId, reason) => {
   });
 
   await logActivity({
-    type: "BOOKING_CANCELLED",
+    type: "BOOKING_REJECTED",
     description: `Booking rejected by host`,
     actorId: hostId,
     targetId: bookingId,
     metadata: { reason },
   });
+
+  void sendBookingRejectedEmail(updated);
 
   return updated;
 };

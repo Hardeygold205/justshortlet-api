@@ -63,14 +63,32 @@ router.post(
   upgradeToHost,
 );
 
-router.get("/", validate(getUsersSchema), getUsers);
+router.get(
+  "/",
+  authenticate,
+  requireRole("ADMIN", "SUPER_ADMIN"),
+  validate(getUsersSchema),
+  getUsers,
+);
 router.get("/me", authenticate, getMe);
-router.get("/:userId", validate(getUserByIdSchema), getOneUser);
+router.get(
+  "/:userId",
+  authenticate,
+  requireRole("ADMIN", "SUPER_ADMIN"),
+  validate(getUserByIdSchema),
+  getOneUser,
+);
 
-router.delete("/:userId", validate(getUserByIdSchema), deleteOneUser);
+router.delete("/me", authenticate, deleteMe);
+router.delete(
+  "/:userId",
+  authenticate,
+  requireRole("ADMIN", "SUPER_ADMIN"),
+  validate(getUserByIdSchema),
+  deleteOneUser,
+);
 
 router.patch("/me", authenticate, validate(updateMeSchema), updateMe);
-router.delete("/me", authenticate, deleteMe);
 
 router.post(
   "/me/verify-email/request",

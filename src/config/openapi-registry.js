@@ -852,6 +852,43 @@ registry.registerPath({
 
 registry.registerPath({
   method: "get",
+  path: "/admin/stats",
+  tags: ["Admin Stats"],
+  summary: "Dashboard counts: users, properties, bookings (admin only)",
+  security: [{ bearerAuth: [] }],
+  responses: { 200: { description: "Stats fetched successfully" } },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/properties/mine/{id}/block-dates",
+  tags: ["Properties"],
+  summary: "List upcoming blocked date ranges on your property",
+  security: [{ bearerAuth: [] }],
+  request: { params: schema.listBlockedDatesSchema.shape.params },
+  responses: {
+    200: { description: "Blocked dates fetched successfully" },
+    403: { description: "Not your property" },
+    404: { description: "Property not found" },
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/properties/mine/{id}/block-dates/{blockId}",
+  tags: ["Properties"],
+  summary: "Remove a blocked date range from your property",
+  security: [{ bearerAuth: [] }],
+  request: { params: schema.removeBlockedDateSchema.shape.params },
+  responses: {
+    200: { description: "Blocked dates removed successfully" },
+    403: { description: "Not your property" },
+    404: { description: "Blocked date not found" },
+  },
+});
+
+registry.registerPath({
+  method: "get",
   path: "/properties",
   tags: ["Properties"],
   summary: "Browse published properties (public)",

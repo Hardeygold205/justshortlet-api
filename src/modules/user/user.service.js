@@ -221,10 +221,10 @@ export const deleteUserById = async (id) => {
   return true;
 };
 
-export const getAllUsers = async ({ page, limit, search }) => {
+export const getAllUsers = async ({ page, limit, search, role, status }) => {
   const skip = (page - 1) * limit;
 
-  const where = search
+  const searchWhere = search
     ? {
         OR: [
           { email: { contains: search, mode: "insensitive" } },
@@ -241,6 +241,12 @@ export const getAllUsers = async ({ page, limit, search }) => {
         ],
       }
     : {};
+
+  const where = {
+    ...searchWhere,
+    ...(role && { role }),
+    ...(status && { status }),
+  };
 
   const [total, users] = await prisma.$transaction([
     prisma.user.count({ where }),

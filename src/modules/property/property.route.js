@@ -82,6 +82,22 @@ router.post(
   controller.blockDatesHandler,
 );
 
+router.get(
+  "/mine/:id/block-dates",
+  authenticate,
+  requireRole("HOST"),
+  validate(schema.listBlockedDatesSchema),
+  controller.listBlockedDatesHandler,
+);
+
+router.delete(
+  "/mine/:id/block-dates/:blockId",
+  authenticate,
+  requireRole("HOST"),
+  validate(schema.removeBlockedDateSchema),
+  controller.removeBlockedDateHandler,
+);
+
 router.post(
   "/mine/:id/images",
   authenticate,

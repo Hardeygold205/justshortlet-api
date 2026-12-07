@@ -110,8 +110,8 @@ export const deleteOneUser = asyncHandler(async (req, res) => {
 });
 
 export const getUsers = asyncHandler(async (req, res) => {
-  const { page, limit, search } = req.validatedQuery;
-  const result = await getAllUsers({ page, limit, search });
+  const { page, limit, search, role, status } = req.validatedQuery;
+  const result = await getAllUsers({ page, limit, search, role, status });
 
   return successResponse(
     res,

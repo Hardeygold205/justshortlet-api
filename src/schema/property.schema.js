@@ -140,6 +140,14 @@ export const blockDatesSchema = z.object({
   }),
 });
 
+export const listBlockedDatesSchema = z.object({
+  params: z.object({ id: z.string().uuid() }),
+});
+
+export const removeBlockedDateSchema = z.object({
+  params: z.object({ id: z.string().uuid(), blockId: z.string().uuid() }),
+});
+
 export const attachImagesSchema = z.object({
   params: z.object({ id: z.string().uuid() }),
   body: z.object({

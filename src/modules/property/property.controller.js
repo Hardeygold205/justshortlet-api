@@ -86,6 +86,33 @@ export const blockDatesHandler = asyncHandler(async (req, res) => {
   );
 });
 
+export const listBlockedDatesHandler = asyncHandler(async (req, res) => {
+  const blocks = await propertyService.listBlockedDates(
+    req.params.id,
+    req.user.id,
+  );
+  return successResponse(
+    res,
+    STATUS_CODES.OK,
+    "Blocked dates fetched successfully",
+    blocks,
+  );
+});
+
+export const removeBlockedDateHandler = asyncHandler(async (req, res) => {
+  await propertyService.removeBlockedDate(
+    req.params.id,
+    req.params.blockId,
+    req.user.id,
+  );
+  return successResponse(
+    res,
+    STATUS_CODES.OK,
+    "Blocked dates removed successfully",
+    null,
+  );
+});
+
 export const attachImagesHandler = asyncHandler(async (req, res) => {
   const images = await propertyService.attachPropertyImages(
     req.params.id,

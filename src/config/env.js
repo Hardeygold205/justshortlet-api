@@ -40,6 +40,16 @@ const ENV = {
   TERMII_API_KEY: process.env.TERMII_API_KEY,
   TERMII_SENDER_ID: process.env.TERMII_SENDER_ID,
   TERMII_EMAIL_CONFIG_ID: process.env.TERMII_EMAIL_CONFIG_ID,
+
+  // SMTP (Resend)
+  SMTP_HOST: process.env.SMTP_HOST,
+  SMTP_PORT: process.env.SMTP_PORT,
+  SMTP_USER: process.env.SMTP_USER,
+  SMTP_PASS: process.env.SMTP_PASS,
+  SMTP_FROM: process.env.SMTP_FROM,
+
+  // Public web app (used for links in emails)
+  WEB_URL: process.env.WEB_URL || "https://justshortlet.com",
 };
 
 const required = [

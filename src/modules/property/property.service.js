@@ -353,6 +353,36 @@ export const blockPropertyDates = async (
   });
 };
 
+export const listBlockedDates = async (propertyId, hostId) => {
+  const property = await prisma.property.findUnique({
+    where: { id: propertyId },
+    select: { hostId: true },
+  });
+  if (!property)
+    throw new AppError("Property not found", STATUS_CODES.NOT_FOUND);
+  if (property.hostId !== hostId)
+    throw new AppError("Not authorized", STATUS_CODES.FORBIDDEN);
+
+  // Upcoming and current blocks only
+  return prisma.propertyBlockedDate.findMany({
+    where: { propertyId, endDate: { gte: new Date() } },
+    orderBy: { startDate: "asc" },
+  });
+};
+
+export const removeBlockedDate = async (propertyId, blockId, hostId) => {
+  const block = await prisma.propertyBlockedDate.findUnique({
+    where: { id: blockId },
+    include: { property: { select: { hostId: true } } },
+  });
+  if (!block || block.propertyId !== propertyId)
+    throw new AppError("Blocked date not found", STATUS_CODES.NOT_FOUND);
+  if (block.property.hostId !== hostId)
+    throw new AppError("Not authorized", STATUS_CODES.FORBIDDEN);
+
+  await prisma.propertyBlockedDate.delete({ where: { id: blockId } });
+};
+
 export const attachPropertyImages = async (propertyId, hostId, uploadIds) => {
   const property = await prisma.property.findUnique({
     where: { id: propertyId },

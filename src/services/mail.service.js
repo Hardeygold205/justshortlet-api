@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import ENV from "../config/env.js";
 import { STATUS_CODES } from "../constants/statusCode.js";
 import AppError from "../utils/AppError.js";
 
@@ -7,25 +8,37 @@ let transporter;
 const getTransporter = () => {
   if (transporter) return transporter;
   transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT),
-    secure: Number(process.env.SMTP_PORT) === 465,
+    host: ENV.SMTP_HOST,
+    port: Number(ENV.SMTP_PORT),
+    secure: Number(ENV.SMTP_PORT) === 465,
     auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      user: ENV.SMTP_USER,
+      pass: ENV.SMTP_PASS,
     },
   });
   return transporter;
 };
 
-export const sendEmailOtp = async (email, code) => {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_PASS) {
-    console.log(`[DEV OTP] ${email}: ${code}`);
+/**
+ * Low-level sender. Throws on failure; falls back to console when SMTP isn't configured.
+ */
+export const sendMail = async ({ to, subject, text, html }) => {
+  if (!ENV.SMTP_HOST || !ENV.SMTP_PASS) {
+    console.log(`[DEV MAIL] to=${to} | ${subject}\n${text}`);
     return;
   }
+  await getTransporter().sendMail({
+    from: ENV.SMTP_FROM,
+    to,
+    subject,
+    text,
+    html,
+  });
+};
+
+export const sendEmailOtp = async (email, code) => {
   try {
-    await getTransporter().sendMail({
-      from: process.env.SMTP_FROM,
+    await sendMail({
       to: email,
       subject: "Your JustShortlet verification code",
       text: `Your JustShortlet verification code is ${code}. It expires in 5 minutes.`,

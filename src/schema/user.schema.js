@@ -39,6 +39,8 @@ export const getUsersSchema = z.object({
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(10),
     search: z.string().trim().optional().default(""),
+    role: z.enum(["GUEST", "HOST", "ADMIN", "SUPER_ADMIN"]).optional(),
+    status: z.enum(["ACTIVE", "DISABLED", "SUSPENDED"]).optional(),
   }),
 });
 

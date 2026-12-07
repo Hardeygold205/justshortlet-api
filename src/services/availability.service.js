@@ -3,17 +3,19 @@ import { prisma } from "../config/prisma.js";
 /**
  * Returns true if the given date range is free for this property —
  * checks both confirmed/pending bookings AND host-blocked dates.
+ * Pass a transaction client as `db` so the check runs inside that transaction.
  */
 export const isDateRangeAvailable = async (
   propertyId,
   checkIn,
   checkOut,
   excludeBookingId = null,
+  db = prisma,
 ) => {
   const checkInDate = new Date(checkIn);
   const checkOutDate = new Date(checkOut);
 
-  const overlappingBooking = await prisma.booking.findFirst({
+  const overlappingBooking = await db.booking.findFirst({
     where: {
       propertyId,
       status: { in: ["PENDING", "CONFIRMED"] },
@@ -26,7 +28,7 @@ export const isDateRangeAvailable = async (
 
   if (overlappingBooking) return false;
 
-  const overlappingBlock = await prisma.propertyBlockedDate.findFirst({
+  const overlappingBlock = await db.propertyBlockedDate.findFirst({
     where: {
       propertyId,
       startDate: { lt: checkOutDate },

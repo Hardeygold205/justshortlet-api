@@ -16,6 +16,7 @@ import amenityRoutes from "./modules/amenity/amenity.route.js";
 import bookingRoutes from "./modules/booking/booking.route.js";
 import hostBookingRoutes from "./modules/booking/host-booking.route.js";
 import adminBookingRoutes from "./modules/admin/admin-booking.route.js";
+import adminStatsRoutes from "./modules/admin/admin-stats.route.js";
 
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
@@ -41,6 +42,7 @@ app.use(
   cors({
     origin: [
       "http://localhost:4200",
+      "http://localhost:3000",
       "https://justshortlet.com",
       "https://www.justshortlet.com",
       "https://admin.justshortlet.com",
@@ -65,8 +67,10 @@ app.use("/api", apiLimiter);
 app.get("/", (req, res) => {
   res.status(200).json({ message: "API is running", statusCode: 200 });
 });
-app.use("/api/admins", adminRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/admins", adminRoutes);
+app.use("/api/admin/bookings", adminBookingRoutes);
+app.use("/api/admin/stats", adminStatsRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/activities", activityRoutes);
 app.use("/api/uploads", uploadRoutes);
@@ -75,7 +79,6 @@ app.use("/api/admin/properties", adminPropertyRoutes);
 app.use("/api/amenities", amenityRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/host/bookings", hostBookingRoutes);
-app.use("/api/admin/bookings", adminBookingRoutes);
 
 app.use(errorHandler);
 
