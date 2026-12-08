@@ -10,7 +10,7 @@ const getTransporter = () => {
   transporter = nodemailer.createTransport({
     host: ENV.SMTP_HOST,
     port: Number(ENV.SMTP_PORT),
-    secure: Number(ENV.SMTP_PORT) === 465,
+    secure: [465, 2465].includes(Number(ENV.SMTP_PORT)),
     auth: {
       user: ENV.SMTP_USER,
       pass: ENV.SMTP_PASS,
