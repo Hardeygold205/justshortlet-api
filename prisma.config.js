@@ -7,7 +7,6 @@ export default defineConfig({
     seed: "node prisma/seed-superadmin.js",
   },
   datasource: {
-    url: ENV.POSTGRES_DATABASE_URL,
-    directUrl: ENV.POSTGRES_DIRECT_URL,
+    url: ENV.POSTGRES_DIRECT_URL ?? ENV.POSTGRES_DATABASE_URL,
   },
 });

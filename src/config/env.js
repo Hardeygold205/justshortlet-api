@@ -49,7 +49,7 @@ const ENV = {
   SMTP_FROM: process.env.SMTP_FROM,
 
   // Public web app (used for links in emails)
-  WEB_URL: process.env.WEB_URL || "https://justshortlet.com",
+  WEB_URL: process.env.WEB_URL,
 };
 
 const required = [
