@@ -41,6 +41,28 @@ const TYPE_CATEGORY_MAP = {
   ADMIN_DELETED: "AUTH",
 };
 
+const withActorContact = async (activities) => {
+  const ids = [
+    ...new Set(
+      activities
+        .filter((a) => a.actorId && !a.actorEmail)
+        .map((a) => a.actorId),
+    ),
+  ];
+  if (!ids.length) return activities;
+
+  const users = await prisma.user.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, email: true, phone: true },
+  });
+  const byId = new Map(users.map((u) => [u.id, u]));
+
+  return activities.map((a) => {
+    const u = !a.actorEmail && a.actorId ? byId.get(a.actorId) : null;
+    return u ? { ...a, actorEmail: u.email, actorPhone: u.phone } : a;
+  });
+};
+
 export const logActivity = async ({
   type,
   description,
@@ -50,15 +72,28 @@ export const logActivity = async ({
   metadata = undefined,
 }) => {
   try {
+    let email = actorEmail;
+    let meta = metadata;
+    if (actorId && !email) {
+      const actor = await prisma.user
+        .findUnique({
+          where: { id: actorId },
+          select: { email: true, phone: true },
+        })
+        .catch(() => null);
+      email = actor?.email ?? undefined;
+      if (!email && actor?.phone)
+        meta = { ...(metadata ?? {}), phone: actor.phone };
+    }
     return await prisma.activity.create({
       data: {
         type,
         category: TYPE_CATEGORY_MAP[type] ?? "SYSTEM",
         description,
         actorId,
-        actorEmail,
+        actorEmail: email,
         targetId,
-        metadata: metadata ?? Prisma.JsonNull,
+        metadata: meta ?? Prisma.JsonNull,
       },
     });
   } catch (err) {
@@ -130,7 +165,7 @@ export const getAllActivities = async ({
   ]);
 
   return {
-    activities,
+    activities: await withActorContact(activities),
     pagination: buildPagination(
       total,
       parsedPage,
@@ -175,7 +210,7 @@ export const getActivitiesByUserId = async (
   ]);
 
   return {
-    activities,
+    activities: await withActorContact(activities),
     pagination: buildPagination(
       total,
       parsedPage,

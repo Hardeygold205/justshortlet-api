@@ -11,6 +11,7 @@
     "docker:dev": "docker compose --env-file .env.local up --build",
     "docker:down": "docker compose down",
     "docker:api": "docker compose logs -f api",
+    "docker:build:api": "docker compose --env-file .env.local up -d --build api",
     "docker:reset": "docker compose --env-file .env.local down -v && docker compose --env-file .env.local up --build",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "dotenv -e .env.local -- prisma migrate dev",
