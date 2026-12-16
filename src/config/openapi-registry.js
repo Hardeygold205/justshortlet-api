@@ -18,6 +18,7 @@ import {
 import * as schema from "../schema/property.schema.js";
 import * as amenitySchema from "../schema/amenity.schema.js";
 import * as bookingSchema from "../schema/booking.schema.js";
+import * as contactSchema from "../schema/contact.schema.js";
 
 const registry = new OpenAPIRegistry();
 const propertyBodySchema = schema.createPropertySchema.shape.body;
@@ -1228,4 +1229,25 @@ registry.registerPath({
   security: [{ bearerAuth: [] }],
   request: { query: bookingSchema.listBookingsSchema.shape.query },
   responses: { 200: { description: "Bookings fetched successfully" } },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/contact",
+  tags: ["Contact Us"],
+  summary: "Contact us",
+  request: {
+    params: contactSchema.contactSchema.shape.body,
+    body: {
+      content: {
+        "application/json": {
+          schema: contactSchema.contactSchema.shape.body,
+        },
+      },
+    },
+  },
+  responses: {
+    200: { description: "Message sent successfully" },
+    400: { description: "Message not sent" },
+  },
 });

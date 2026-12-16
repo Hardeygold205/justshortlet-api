@@ -64,3 +64,12 @@ export const resetPasswordLimiter = rateLimit({
   message: { success: false, message: "Too many attempts, try again later" },
   keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${getIdentifier(req)}`,
 });
+
+export const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: {
+    success: false,
+    message: "Too many messages sent, please try again later",
+  },
+});

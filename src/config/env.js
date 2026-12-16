@@ -47,6 +47,9 @@ const ENV = {
   SMTP_USER: process.env.SMTP_USER,
   SMTP_PASS: process.env.SMTP_PASS,
   SMTP_FROM: process.env.SMTP_FROM,
+  SMTP_REPLY_TO: process.env.SMTP_REPLY_TO,
+
+  CONTACT_INBOX_EMAIL: process.env.CONTACT_INBOX_EMAIL,
 
   // Public web app (used for links in emails)
   WEB_URL: process.env.WEB_URL,

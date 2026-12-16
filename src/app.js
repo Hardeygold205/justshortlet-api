@@ -17,6 +17,7 @@ import bookingRoutes from "./modules/booking/booking.route.js";
 import hostBookingRoutes from "./modules/booking/host-booking.route.js";
 import adminBookingRoutes from "./modules/admin/admin-booking.route.js";
 import adminStatsRoutes from "./modules/admin/admin-stats.route.js";
+import contactRoutes from "./modules/contact/contact.route.js";
 
 import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
@@ -79,6 +80,7 @@ app.use("/api/admin/properties", adminPropertyRoutes);
 app.use("/api/amenities", amenityRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/host/bookings", hostBookingRoutes);
+app.use("/api/contact", contactRoutes);
 
 app.use(errorHandler);
 
