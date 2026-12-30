@@ -6,6 +6,7 @@ import {
   getPropertyCalendar,
 } from "../../services/availability.service.js";
 import { logActivity } from "../activity/activity.service.js";
+import { notify } from "../notification/notification.service.js";
 
 const slugify = (title) =>
   title
@@ -585,6 +586,30 @@ export const adminUpdatePropertyStatus = async (
       rejectionReason,
     },
   });
+
+  const review = {
+    PUBLISHED: {
+      type: "property.approved",
+      title: "Listing approved",
+      body: `“${property.title}” is live and can now be booked.`,
+    },
+    REJECTED: {
+      type: "property.rejected",
+      title: "Listing needs changes",
+      body: `“${property.title}” was not approved: ${rejectionReason}`,
+    },
+    SUSPENDED: {
+      type: "property.suspended",
+      title: "Listing suspended",
+      body: `“${property.title}” has been suspended. Contact support for details.`,
+    },
+  }[status];
+  if (review)
+    void notify({
+      userId: property.hostId,
+      ...review,
+      data: { target: "listings", propertyId },
+    });
 
   return updated;
 };

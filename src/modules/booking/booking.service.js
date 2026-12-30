@@ -9,6 +9,7 @@ import {
   sendBookingRejectedEmail,
   sendBookingCancelledEmails,
 } from "../../services/booking-email.service.js";
+import { notify } from "../notification/notification.service.js";
 
 const buildPagination = (total, page, limit, resultCount) => ({
   total,
@@ -176,6 +177,25 @@ export const createBooking = async (guestId, data) => {
 
   void sendBookingCreatedEmails(booking);
 
+  const instant = booking.status === "CONFIRMED";
+  const when = `${booking.nights} night${booking.nights > 1 ? "s" : ""}`;
+  void notify({
+    userId: property.hostId,
+    type: instant ? "booking.new" : "booking.requested",
+    title: instant ? "New confirmed booking" : "New booking request",
+    body: `${property.title} · ${when}${instant ? "" : ". Confirm or reject it."}`,
+    data: { target: "host-bookings", bookingId: booking.id, propertyId },
+  });
+  if (instant) {
+    void notify({
+      userId: guestId,
+      type: "booking.confirmed",
+      title: "Booking confirmed",
+      body: `Your stay at ${property.title} is booked.`,
+      data: { target: "bookings", bookingId: booking.id, propertyId },
+    });
+  }
+
   return booking;
 };
 
@@ -277,6 +297,29 @@ export const cancelBooking = async (bookingId, userId, userRole, reason) => {
 
   void sendBookingCancelledEmails(updated);
 
+  // Tell whoever did NOT cancel (an admin cancelling notifies both sides).
+  const place = updated.property.title;
+  const hostId = updated.property.hostId;
+  const base = { type: "booking.cancelled", title: "Booking cancelled" };
+  if (cancelledBy !== "GUEST")
+    void notify({
+      ...base,
+      userId: updated.userId,
+      body: `Your booking at ${place} was cancelled${cancelledBy === "HOST" ? " by the host" : ""}.${reason ? ` “${reason}”` : ""}`,
+      data: { target: "bookings", bookingId, propertyId: booking.propertyId },
+    });
+  if (cancelledBy !== "HOST")
+    void notify({
+      ...base,
+      userId: hostId,
+      body: `${cancelledBy === "GUEST" ? "A guest cancelled" : "An admin cancelled"} the booking for ${place}.${reason ? ` “${reason}”` : ""}`,
+      data: {
+        target: "host-bookings",
+        bookingId,
+        propertyId: booking.propertyId,
+      },
+    });
+
   return updated;
 };
 
@@ -344,6 +387,13 @@ export const confirmBooking = async (bookingId, hostId, hostNote) => {
   });
 
   void sendBookingConfirmedEmail(updated);
+  void notify({
+    userId: updated.userId,
+    type: "booking.confirmed",
+    title: "Booking confirmed",
+    body: `The host confirmed your stay at ${updated.property.title}.`,
+    data: { target: "bookings", bookingId, propertyId: updated.propertyId },
+  });
 
   return updated;
 };
@@ -378,6 +428,13 @@ export const rejectBooking = async (bookingId, hostId, reason) => {
   });
 
   void sendBookingRejectedEmail(updated);
+  void notify({
+    userId: updated.userId,
+    type: "booking.rejected",
+    title: "Booking declined",
+    body: `The host couldn’t accept your request for ${updated.property.title}.${reason ? ` “${reason}”` : ""}`,
+    data: { target: "bookings", bookingId, propertyId: updated.propertyId },
+  });
 
   return updated;
 };

@@ -1,0 +1,38 @@
+enum PushKind {
+  EXPO
+  WEB
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type      String    // e.g. booking.requested, booking.confirmed, property.approved
+  title     String
+  body      String
+  data      Json?     // { target, bookingId, propertyId, ... } used for deep links
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model PushDevice {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  kind       PushKind
+  token      String   @unique // Expo token, or the Web Push endpoint URL
+  keys       Json?    // Web Push { p256dh, auth }
+  platform   String?  // ios | android | web
+
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastUsedAt DateTime @default(now()) @map("last_used_at")
+
+  @@index([userId])
+  @@map("push_devices")
+}

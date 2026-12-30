@@ -10,6 +10,7 @@ import {
 import AppError from "../../utils/AppError.js";
 import { STATUS_CODES } from "../../constants/statusCode.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
+import { notify } from "../notification/notification.service.js";
 import { logActivity } from "../activity/activity.service.js";
 
 export const upgradeGuestToHost = async (userId) => {
@@ -117,6 +118,13 @@ export const adminUpdateUser = async (targetUserId, updates, actingAdmin) => {
       targetId: targetUserId,
       metadata: { oldRole: target.role, newRole: role },
     });
+    void notify({
+      userId: targetUserId,
+      type: "account.role_changed",
+      title: "Account role updated",
+      body: `Your account is now a ${role.toLowerCase().replace("_", " ")} account.`,
+      data: { target: "profile" },
+    });
   }
 
   if (statusChanged) {
@@ -135,6 +143,31 @@ export const adminUpdateUser = async (targetUserId, updates, actingAdmin) => {
       targetId: targetUserId,
       metadata: { oldStatus: target.status, newStatus: status },
     });
+    const msg = {
+      SUSPENDED: [
+        "account.suspended",
+        "Account suspended",
+        "Contact support if you think this is a mistake.",
+      ],
+      DISABLED: [
+        "account.disabled",
+        "Account disabled",
+        "Contact support to restore access.",
+      ],
+      ACTIVE: [
+        "account.activated",
+        "Account reactivated",
+        "Welcome back, your account is active again.",
+      ],
+    }[status];
+    if (msg)
+      void notify({
+        userId: targetUserId,
+        type: msg[0],
+        title: msg[1],
+        body: msg[2],
+        data: { target: "profile" },
+      });
   }
 
   await deleteCachedUser(targetUserId);

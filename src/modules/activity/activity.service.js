@@ -41,28 +41,6 @@ const TYPE_CATEGORY_MAP = {
   ADMIN_DELETED: "AUTH",
 };
 
-const withActorContact = async (activities) => {
-  const ids = [
-    ...new Set(
-      activities
-        .filter((a) => a.actorId && !a.actorEmail)
-        .map((a) => a.actorId),
-    ),
-  ];
-  if (!ids.length) return activities;
-
-  const users = await prisma.user.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, email: true, phone: true },
-  });
-  const byId = new Map(users.map((u) => [u.id, u]));
-
-  return activities.map((a) => {
-    const u = !a.actorEmail && a.actorId ? byId.get(a.actorId) : null;
-    return u ? { ...a, actorEmail: u.email, actorPhone: u.phone } : a;
-  });
-};
-
 export const logActivity = async ({
   type,
   description,
@@ -72,6 +50,8 @@ export const logActivity = async ({
   metadata = undefined,
 }) => {
   try {
+    // Most callers only know the actor's id: store who they were at the time of the event,
+    // so the log still reads correctly if the account is later deleted.
     let email = actorEmail;
     let meta = metadata;
     if (actorId && !email) {
@@ -83,8 +63,9 @@ export const logActivity = async ({
         .catch(() => null);
       email = actor?.email ?? undefined;
       if (!email && actor?.phone)
-        meta = { ...(metadata ?? {}), phone: actor.phone };
+        meta = { ...(metadata ?? {}), phone: actor.phone }; // phone-only accounts
     }
+
     return await prisma.activity.create({
       data: {
         type,
@@ -99,6 +80,29 @@ export const logActivity = async ({
   } catch (err) {
     console.error("Failed to log activity:", err.message);
   }
+};
+
+/**
+ * Older rows only have actorId. Resolve their email/phone with ONE batched query so the admin log is readable.
+ */
+const withActorContact = async (activities) => {
+  const ids = [
+    ...new Set(
+      activities
+        .filter((a) => a.actorId && !a.actorEmail)
+        .map((a) => a.actorId),
+    ),
+  ];
+  if (!ids.length) return activities;
+  const users = await prisma.user.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, email: true, phone: true },
+  });
+  const byId = new Map(users.map((u) => [u.id, u]));
+  return activities.map((a) => {
+    const u = !a.actorEmail && a.actorId ? byId.get(a.actorId) : null;
+    return u ? { ...a, actorEmail: u.email, actorPhone: u.phone } : a;
+  });
 };
 
 const TIMEFRAME_MS = {

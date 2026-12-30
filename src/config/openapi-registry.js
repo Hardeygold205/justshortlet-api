@@ -19,6 +19,7 @@ import * as schema from "../schema/property.schema.js";
 import * as amenitySchema from "../schema/amenity.schema.js";
 import * as bookingSchema from "../schema/booking.schema.js";
 import * as contactSchema from "../schema/contact.schema.js";
+import * as notificationSchema from "../schema/notification.schema.js";
 
 const registry = new OpenAPIRegistry();
 const propertyBodySchema = schema.createPropertySchema.shape.body;
@@ -1249,5 +1250,137 @@ registry.registerPath({
   responses: {
     200: { description: "Message sent successfully" },
     400: { description: "Message not sent" },
+  },
+});
+
+// NOTIFICATIONS
+
+registry.registerPath({
+  method: "get",
+  path: "/notifications",
+  tags: ["Notifications"],
+  summary: "List notifications for the authenticated user",
+  security: [{ bearerAuth: [] }],
+  request: {
+    query: notificationSchema.listNotificationsSchema.shape.query,
+  },
+  responses: {
+    200: { description: "Notifications fetched successfully" },
+    401: { description: "Unauthorized" },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/notifications/unread-count",
+  tags: ["Notifications"],
+  summary: "Get unread notifications count",
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: { description: "Unread count fetched successfully" },
+    401: { description: "Unauthorized" },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/notifications/stream",
+  tags: ["Notifications"],
+  summary: "Subscribe to real-time notification updates (SSE)",
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: {
+      description: "Server-Sent Events stream established",
+      content: {
+        "text/event-stream": {
+          schema: { type: "string" },
+        },
+      },
+    },
+    401: { description: "Unauthorized" },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/notifications/push-config",
+  tags: ["Notifications"],
+  summary: "Get push notification configuration",
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: { description: "Push configuration fetched successfully" },
+    401: { description: "Unauthorized" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/notifications/read-all",
+  tags: ["Notifications"],
+  summary: "Mark all notifications as read",
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: { description: "All notifications marked as read" },
+    401: { description: "Unauthorized" },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/notifications/devices",
+  tags: ["Notifications"],
+  summary: "Register a device for push notifications",
+  security: [{ bearerAuth: [] }],
+  request: {
+    body: {
+      content: {
+        "application/json": {
+          schema: notificationSchema.registerDeviceSchema.shape.body,
+        },
+      },
+    },
+  },
+  responses: {
+    200: { description: "Device registered successfully" },
+    400: { description: "Invalid device payload" },
+    401: { description: "Unauthorized" },
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/notifications/devices",
+  tags: ["Notifications"],
+  summary: "Remove a device from push notifications",
+  security: [{ bearerAuth: [] }],
+  request: {
+    body: {
+      content: {
+        "application/json": {
+          schema: notificationSchema.removeDeviceSchema.shape.body,
+        },
+      },
+    },
+  },
+  responses: {
+    200: { description: "Device removed successfully" },
+    400: { description: "Invalid device payload" },
+    401: { description: "Unauthorized" },
+  },
+});
+
+registry.registerPath({
+  method: "patch",
+  path: "/notifications/{id}/read",
+  tags: ["Notifications"],
+  summary: "Mark a single notification as read",
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: notificationSchema.notificationIdSchema.shape.params,
+  },
+  responses: {
+    200: { description: "Notification marked as read" },
+    401: { description: "Unauthorized" },
+    404: { description: "Notification not found" },
   },
 });
